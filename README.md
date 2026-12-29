@@ -161,6 +161,15 @@ BASE=/path/to/your/qemu_boot ./scripts/run_oxygenos17_gui.sh
 
 > **Tip:** Do **not** press `Ctrl-C` inside the terminal attached to `-serial stdio` — it sends `SIGINT` straight to QEMU. Close the GTK window or run `reboot -p` inside Android instead.
 
+### Running on ARM64 Hosts (KVM / HVF)
+
+On ARM64 hosts, replace `-accel tcg,thread=multi,tb-size=1024 -cpu cortex-a76` in `scripts/run_oxygenos17_gui.sh` with hardware virtualization to remove ARM64→x86_64 translation overhead (untested on this setup so far):
+
+- ARM64 Linux (KVM): `-machine virt,gic-version=3,memory-backend=mem -accel kvm -cpu host`. Linux `memfd` + `/dev/udmabuf` (`list_limit=16384`) work the same way.
+- Apple Silicon macOS (HVF): `-accel hvf -cpu host`. Note that `virtio-gpu-pci,blob=on` + `memory-backend-memfd` depends on Linux `/dev/udmabuf`, which macOS lacks — drop `blob=on` or switch to a `rutabaga`/alternative display backend.
+
+Rendering remains software-based (`vulkan.pastel.so` / SwiftShader) unless paired with a host GPU backend (`virgl`/`venus`/`gfxstream`), though running SwiftShader natively on ARM64 speeds up frame rendering as well.
+
 ---
 
 ## Key Binary Patches Summary
