@@ -2,7 +2,11 @@
 
 Target: **REDMI Note 15 Pro 5G (`lapis`) Global Fastboot ROM** — `OS4.0.12.0.XPPMIXM`, Android 17 (`SDK 37`, `CP2A.260605.016`), MediaTek `mt6878`, `user/release-keys`.
 
-**Status:** Booted past `apexd` (43/43), `vold`, `keymint-nonsecure`, `gatekeeper-nonsecure`, `gatekeeperd`, `hwc3-drm`, `minigbm-alloc`, `SurfaceFlinger`, `zygote64`, `system_server` (`OnBootPhase_500`, `packages.xml` cached), `com.android.systemui`, `com.google.android.setupwizard`, and `com.android.provision/.activities.StartupLanguageActivity` with **SELinux enforcing (`1`)**. Currently testing `service.sf.prime_shader_cache=0` to stop SwiftShader LLVM JIT stalls on `bootFinished()`.
+**Status:** **Booted live!** Reached `sys.boot_completed=1`, `dev.bootcomplete=1`, and live **`Xiaomi HyperOS` welcome screen (`com.android.provision`)** rendered directly in the native QEMU GTK window with **SELinux enforcing (`1`)**.
+
+![Xiaomi HyperOS 4.0 Welcome Screen in QEMU GTK](hyperos4_welcome_gtk.png)
+
+*Live native QEMU GTK window — `6.18.32` + `virtio-gpu` (`blob=on`, `udmabuf`) + `minigbm` + `hwc3-drm` + SwiftShader (`SkiaGL`/ANGLE).*
 
 ## Key Details
 
@@ -30,10 +34,10 @@ Target: **REDMI Note 15 Pro 5G (`lapis`) Global Fastboot ROM** — `OS4.0.12.0.X
 | 7 | Crash-looping / busy-looping vendor daemons slowing `PackageManager` | Disabled `aee_aedv64_v2.rc`, `hypsys_vendor.rc`, `init.cccimdinit.rc`, `init.cccirpcd.rc`, `init.thermal_core.rc`, and `vendor.mediatek.hardware.mmlpq@V1-service.rc` (zero-sleep `/dev/mml_pq` retry loop). **Keep `thermal-mediatek.rc` enabled** — `system_server` waits on `android.hardware.thermal.IThermal/default`. |
 | 8 | `system_server` ↔ `gatekeeperd` deadlock (`IGateKeeperService` / `IGatekeeper/default`) | Installed Cuttlefish `android.hardware.gatekeeper-service.nonsecure` + 14 `gk_libs/` into `vnd_lib64_hw.img`, re-enabled `android.hardware.gatekeeper-service.mitee.rc`, and added `ISharedSecret/gatekeeper` to both `vendor_service_contexts` (`hal_gatekeeper_service`) and `vnd_vintf.img` (`android.hardware.security.sharedsecret-gatekeeper.xml`). |
 | 9 | MediaTek `SFWatchDog` (`[SW-WD]`) deadlocking `SurfaceFlinger` via `libunwindstack` RTT dump on `>800ms` TCG frames | Set `vendor.debug.sf.wdthreshold=999999`, `vendor.debug.sf.wdtimer=999999`, `persist.sys.sf.hwblur.enable=0`, `vendor.debug.sf.cpupolicy.sfboost.blur=0`, `persist.sys.sf.disable_blurs=1`, `ro.surface_flinger.supports_background_blur=0`, and `debug.sf.latch_unsignaled=1` in `hw/init.rc`. Confirmed `0` `[SW-WD]` and `0` `libunwindstack` hits. |
-| 10 | `SurfaceFlinger::bootFinished()` stalled inside `Cache::primeShaderCache()` → SwiftShader LLVM JIT (`irCompileLayer::emit`) | Added `service.sf.prime_shader_cache=0` and `ro.surface_flinger.prime_shader_cache.ultrahdr=0` to `hw/init.rc`. **Testing now.** |
+| 10 | `SurfaceFlinger::bootFinished()` stalled inside `Cache::primeShaderCache()` → SwiftShader LLVM JIT (`irCompileLayer::emit`) | Added `service.sf.prime_shader_cache=0` and `ro.surface_flinger.prime_shader_cache.ultrahdr=0` to `hw/init.rc`. Unblocked `bootFinished()`, `sys.boot_completed=1`, `dev.bootcomplete=1`, and live **`Xiaomi HyperOS` welcome screen** in GTK. |
 
-## Open Items
+## Remaining Polish (Optional)
 
-- Confirm `service.sf.prime_shader_cache=0` unblocks `bootFinished()`, `sys.boot_completed=1`, and live `StartupLanguageActivity` rendering in GTK.
+- Portrait orientation / density tuning (`wm density 160` + `wm size`) so the welcome screen displays upright (currently rotated sideways inside the `640x480` QEMU Monitor mode).
 - Watch `SystemUI` split-screen transition NPE (`SoScStageCoordinator.startAnimation` → `SplitLayout.mIsFling` null) if triggered again during `SetupWizard` → `Provision` handoff.
 - Disable `mnld` and `iorapd` later to reduce residual log/CPU noise (`CBS_init` in `vndk.v34/libssl.so`).
