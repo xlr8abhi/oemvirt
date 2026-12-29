@@ -12,27 +12,33 @@ Booting a closed-source, `user/release-keys` OxygenOS 17.0.1 / Android 17 (`CPH2
 
 ## Screenshots
 
-### Live Native QEMU GTK Window (`6.18.32` + `virtio-gpu` + `minigbm`)
+![OxygenOS 17.0.1 Home Screen](docs/images/oxygenos17_home_1080x2400.png)
 
-| Upright `Settings` Live in GTK | Upright `Clock` Live in GTK |
+*`1080x2400` Home Screen — `6.1.172` software render (HWUI → ANGLE → SwiftShader → `SurfaceFlinger`).*
+
+| Settings | Clock |
 | :---: | :---: |
-| ![OxygenOS 17.0.1 Settings Live in QEMU GTK](docs/images/gtk_settings_live.png) | ![OxygenOS 17.0.1 Clock Live in QEMU GTK](docs/images/gtk_clock_live.png) |
+| ![Settings](docs/images/gtk_settings_live.png) | ![Clock](docs/images/gtk_clock_live.png) |
 
-### Earlier Milestones (`6.1.172` Software Render)
+*Live native QEMU GTK window — `6.18.32` + `virtio-gpu` (`blob=on`, `udmabuf`) + `minigbm`.*
 
-| Full `1080x2400` Home Screen (`6.1.172`) | First Rendered UI Frame (`GuidePage`) | Landscape Home Screen (`1024x768`) |
-| :---: | :---: | :---: |
-| ![OxygenOS 17.0.1 Home Screen 1080x2400](docs/images/oxygenos17_home_1080x2400.png) | ![OxygenOS 17 First Frame](docs/images/oxygenos17_first_frame.png) | ![OxygenOS 17 Home 1024x768](docs/images/oxygenos17_home_1024.png) |
+| First frame | Landscape home |
+| :---: | :---: |
+| ![First frame](docs/images/oxygenos17_first_frame.png) | ![Landscape home](docs/images/oxygenos17_home_1024.png) |
 
-### Visual Diagnosis: Mid-Frame SwiftShader Scanout Glitch
+*Earlier `1024x768` milestones on `6.1.172` (`GuidePage` and `OplusLauncher`).*
 
-During app transitions under slow `x86_64` TCG, a diagonal wedge of black horizontal scanlines (`top-right → bottom-left`) briefly flashes before settling cleanly:
+### Transition glitch
 
-| 1. Mid-Fill (`Triangle 1` Only) | 2. Nearly Done (`04:37`, 4 Lines Left) | 3. Settled (`04:38`, Clean) | Settings Transition Wedge |
-| :---: | :---: | :---: | :---: |
-| ![Mid-frame triangle 1 white scanlines](docs/images/gtk_glitch_mid_frame.png) | ![Clock splash 4 black scanlines remaining](docs/images/gtk_glitch_clock_splash.png) | ![Clock settled clean frame](docs/images/gtk_clock_live.png) | ![Settings diagonal black-stripe transition](docs/images/gtk_glitch_settings_transition.png) |
+| 1. Mid-fill | 2. `04:37` |
+| :---: | :---: |
+| ![Mid-fill](docs/images/gtk_glitch_mid_frame.png) | ![Clock splash](docs/images/gtk_glitch_clock_splash.png) |
 
-Root cause: a fullscreen quad in Vulkan/SwiftShader is rasterized as two triangles sharing the top-right → bottom-left diagonal. Because `virtio-gpu` (`blob=on` + `/dev/udmabuf`) shares raw framebuffer pages directly with QEMU's GTK display without a blocking sync fence, slow CPU TCG frame times make it possible to catch SwiftShader filling triangle 1 and triangle 2 row by row. Once the pass finishes, the frame is clean.
+| 3. `04:38` | Transition wedge |
+| :---: | :---: |
+| ![Clock clean](docs/images/gtk_clock_live.png) | ![Settings transition](docs/images/gtk_glitch_settings_transition.png) |
+
+*Diagonal scanlines on `top-right → bottom-left` seam during app switches: SwiftShader rasterizes a fullscreen quad as two triangles into zero-copy `udmabuf` pages without a blocking sync fence, so slow CPU TCG catches the pass mid-fill before it settles cleanly.*
 
 ---
 
