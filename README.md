@@ -1,10 +1,10 @@
 # OxygenOS 17.0.1 on QEMU (`x86_64` Linux)
 
-Booting a closed-source, `user/release-keys` **OxygenOS 17.0.1 / Android 17** (`CPH2717`, SDK 37, MediaTek `mt6897`) full OTA inside `qemu-system-aarch64` on an **x86_64 Linux PC** — **with SELinux enforcing ON** — all the way to:
+Booting a closed-source, `user/release-keys` OxygenOS 17.0.1 / Android 17 (`CPH2717`, SDK 37, MediaTek `mt6897`) full OTA inside `qemu-system-aarch64` on an x86_64 Linux PC — with SELinux enforcing ON — all the way to:
 
-- **`sys.boot_completed=1`**, `dev.bootcomplete=1`, `sys.bootstat.first_boot_completed=1` (`434` live Binder/AIDL services, `469` packages)
-- **Full native `1080x2400` OxygenOS 17.0.1 Home Screen** rendered end-to-end through HWUI → ANGLE → Cuttlefish SwiftShader Vulkan (`vulkan.pastel.so`) → `SurfaceFlinger`
-- **Live native QEMU GTK window** powered by Cuttlefish's `Linux 6.18.32-android17` kernel + `virtio-gpu-pci` (`blob=on`, `udmabuf`) + `minigbm` + `virtio-tablet-pci` + `virtio-keyboard-pci` + `virtio-net-pci`
+- `sys.boot_completed=1`, `dev.bootcomplete=1`, `sys.bootstat.first_boot_completed=1` (`434` live Binder/AIDL services, `469` packages)
+- Full native `1080x2400` OxygenOS 17.0.1 Home Screen rendered end-to-end through HWUI → ANGLE → Cuttlefish SwiftShader Vulkan (`vulkan.pastel.so`) → `SurfaceFlinger`
+- Live native QEMU GTK window powered by Cuttlefish's `Linux 6.18.32-android17` kernel + `virtio-gpu-pci` (`blob=on`, `udmabuf`) + `minigbm` + `virtio-tablet-pci` + `virtio-keyboard-pci` + `virtio-net-pci`
 
 > **Disclaimer:** This repository contains **only** documentation, configs, screenshots, and small surgical patching/launcher scripts. **No** OnePlus, MediaTek, or Google proprietary ROM images, kernels, APEX files, `.so` libraries, or `.ko` modules are included or tracked.
 
@@ -26,29 +26,29 @@ Booting a closed-source, `user/release-keys` **OxygenOS 17.0.1 / Android 17** (`
 
 ### Visual Diagnosis: Mid-Frame SwiftShader Scanout Glitch
 
-During app transitions under slow `x86_64` TCG, a **diagonal wedge of black horizontal scanlines** (`top-right → bottom-left`) briefly flashes before settling cleanly:
+During app transitions under slow `x86_64` TCG, a diagonal wedge of black horizontal scanlines (`top-right → bottom-left`) briefly flashes before settling cleanly:
 
 | 1. Mid-Fill (`Triangle 1` Only) | 2. Nearly Done (`04:37`, 4 Lines Left) | 3. Settled (`04:38`, Clean) | Settings Transition Wedge |
 | :---: | :---: | :---: | :---: |
 | ![Mid-frame triangle 1 white scanlines](docs/images/gtk_glitch_mid_frame.png) | ![Clock splash 4 black scanlines remaining](docs/images/gtk_glitch_clock_splash.png) | ![Clock settled clean frame](docs/images/gtk_clock_live.png) | ![Settings diagonal black-stripe transition](docs/images/gtk_glitch_settings_transition.png) |
 
-**Root cause:** A fullscreen quad in Vulkan/SwiftShader is rasterized as **two triangles sharing the top-right → bottom-left diagonal**. Because `virtio-gpu` (`blob=on` + `/dev/udmabuf`) shares raw framebuffer pages directly with QEMU's GTK display without a blocking sync fence, slow CPU TCG frame times make it possible to literally catch SwiftShader **filling triangle 1 and triangle 2 row by row**. Once the pass finishes, the frame is crisp and glitch-free.
+Root cause: a fullscreen quad in Vulkan/SwiftShader is rasterized as two triangles sharing the top-right → bottom-left diagonal. Because `virtio-gpu` (`blob=on` + `/dev/udmabuf`) shares raw framebuffer pages directly with QEMU's GTK display without a blocking sync fence, slow CPU TCG frame times make it possible to catch SwiftShader filling triangle 1 and triangle 2 row by row. Once the pass finishes, the frame is clean.
 
 ---
 
-## Timeline of Major Breakthroughs (The Pivot Points)
+## Timeline of Major Breakthroughs
 
-Initially, everyone assumes booting an unmodified, closed-source `user/release-keys` Android 17 vendor OTA on `x86_64` QEMU is impossible. In reality, it broke down into **7 concrete pivot points** — full story in **[docs/BREAKTHROUGHS.md](docs/BREAKTHROUGHS.md)**:
+Getting from a `0.84s` kernel panic to live upright apps broke down into 7 concrete pivot points — full writeup in [docs/BREAKTHROUGHS.md](docs/BREAKTHROUGHS.md):
 
-| # | Wall ("Impossible") | Pivot Point / Fix | Outcome |
+| # | Blocker | Pivot / Fix | Result |
 | :---: | :--- | :--- | :--- |
-| **1** | `aee_hangdet.ko` crashes on `SMC #0` (no EL3/ATF) | Strip `/lib/modules/*` (`nomods_ramdisk.cpio`) | Reached real **OxygenOS 17 recovery** |
-| **2** | Strict dynamic partitions & VINTF HAL checks | Pure-Python `liblp` v10.2 `super.img` + 38 real `adb` VINTF XMLs | `dm-0..dm-17` mounted, **SELinux enforcing (`1`)** |
-| **3** | No TEE (`keymint-trustonic` `-49`), huge EROFS images | Tiny `ext4` overlays + Rust `keymint-nonsecure` + 3-insn `vold` patch | `218` services, `zygote64`, **`system_server` alive** |
-| **4** | No Mali GPU & SELinux blocks SwiftShader JIT | Cuttlefish `vulkan.pastel.so` + `hwc3-drm` + `precompiled_sepolicy` `execmem` | **`sys.boot_completed=1`**, **`1080x2400` Home Screen** (`0` fatal exceptions) |
-| **5** | Stock `6.1.172` kernel lacks `virtio_gpu` | Swap kernel to Cuttlefish `6.18.32` + 12 matched `.ko` modules | Live `virtio-gpu-pci`, `tablet`, `keyboard`, `net` |
-| **6** | Silent `Gralloc5` + `SurfaceFlinger` crashes | Absolute `DT_NEEDED`, `mapper.minigbm.xml`, `.dynstr` reloc, 1-insn `lock()` NOP, `udmabuf` `list_limit=16384`, `4 GiB` `/data` | **Live upright `Settings` & `Clock` in QEMU GTK** |
-| **7** | Diagonal black-stripe glitch on transitions | Sequential screenshot forensics (`mid-fill → 4 lines → clean`) | Confirmed **SwiftShader 2-triangle mid-rasterization race** |
+| 1 | `aee_hangdet.ko` crashes on `SMC #0` (no EL3/ATF) | Strip `/lib/modules/*` (`nomods_ramdisk.cpio`) | OxygenOS 17 recovery userspace |
+| 2 | Dynamic partitions & strict VINTF HAL checks | Pure-Python `liblp` v10.2 `super.img` + 38 real `adb` VINTF XMLs | `dm-0..dm-17` mounted, SELinux enforcing (`1`) |
+| 3 | No TEE (`keymint-trustonic` `-49`), multi-GB EROFS images | Tiny `ext4` overlays + Rust `keymint-nonsecure` + 3-insn `vold` patch | `218` services, `zygote64`, `system_server` alive |
+| 4 | No Mali GPU & SELinux blocks SwiftShader JIT | Cuttlefish `vulkan.pastel.so` + `hwc3-drm` + `precompiled_sepolicy` `execmem` | `sys.boot_completed=1`, `1080x2400` Home Screen (`0` fatal exceptions) |
+| 5 | Stock `6.1.172` kernel lacks `virtio_gpu` | Swap kernel to Cuttlefish `6.18.32` + 12 matched `.ko` modules | `virtio-gpu-pci`, `tablet`, `keyboard`, `net` live |
+| 6 | Silent `Gralloc5` + `SurfaceFlinger` crashes | Absolute `DT_NEEDED`, `mapper.minigbm.xml`, `.dynstr` reloc, 1-insn `lock()` NOP, `udmabuf` `list_limit=16384`, `4 GiB` `/data` | Live upright `Settings` & `Clock` in QEMU GTK |
+| 7 | Diagonal black-stripe glitch on transitions | Sequential screenshot comparison (`mid-fill → 4 lines → clean`) | SwiftShader 2-triangle mid-rasterization race |
 
 ---
 
@@ -67,13 +67,13 @@ Initially, everyone assumes booting an unmodified, closed-source `user/release-k
 
 ## What This Means for Other Stock ROMs & QEMU
 
-Most people assume closed-source `user/release-keys` vendor OTAs cannot boot past recovery on QEMU without full AOSP source rebuilds. This project shows that **every major blocker is modular and solvable with tiny surgical overlays**, without touching the core `/system`, `/vendor`, `/system_ext`, `/product`, or `/odm` EROFS images:
+Every major blocker between a closed-source `user/release-keys` vendor OTA and QEMU turned out to be modular and solvable with small overlays, without modifying the core `/system`, `/vendor`, `/system_ext`, `/product`, or `/odm` EROFS images:
 
-1. **No vendor source needed:** Mount tiny read-only `ext4` overlay images (e.g., `/odm/etc/vintf/manifest`, `/vendor/lib64/hw`, `/odm/etc/selinux`, `/system/bin`, `*/etc/init`) directly from `first_stage_ramdisk/fstab.<hw>`.
-2. **Real `BpfLoader-rs` + unmodified `netd`:** Stock Android 17 BPF works unmodified inside QEMU on modern GKI kernels (`6.1+` / `6.18`).
-3. **TEE-less `vold` / `KeyMint` bypass:** Swap in Cuttlefish's Rust `keymint-nonsecure` APEX binary and flip 3 `bl fscrypt_*` calls in `/system/bin/vold` to `movz w0, #1` (`0x52800020`).
-4. **Drop-in software Vulkan & `virtio-gpu` display stack:** Reuse Cuttlefish's `vulkan.pastel.so` (SwiftShader), `hwc3-drm`, `minigbm`, and `6.18` kernel + `.ko` modules across *any* ARM64 vendor OTA (HyperOS, One UI, ColorOS, Nothing OS, Realme UI, etc.).
-5. **SELinux stays enforcing:** Patch only the specific `avtab` `self:process execmem` bits (`0x02000000`) in `precompiled_sepolicy` so SwiftShader's LLVM JIT runs cleanly.
+1. No vendor source needed — mount tiny read-only `ext4` overlays (`/odm/etc/vintf/manifest`, `/vendor/lib64/hw`, `/odm/etc/selinux`, `/system/bin`, `*/etc/init`) directly from `first_stage_ramdisk/fstab.<hw>`.
+2. Real `BpfLoader-rs` + unmodified `netd` — stock Android 17 BPF works unmodified inside QEMU on modern GKI kernels (`6.1+` / `6.18`).
+3. TEE-less `vold` / `KeyMint` bypass — swap in Cuttlefish's Rust `keymint-nonsecure` APEX binary and flip 3 `bl fscrypt_*` calls in `/system/bin/vold` to `movz w0, #1` (`0x52800020`).
+4. Drop-in software Vulkan & `virtio-gpu` display stack — reuse Cuttlefish's `vulkan.pastel.so` (SwiftShader), `hwc3-drm`, `minigbm`, and `6.18` kernel + `.ko` modules across other ARM64 vendor OTAs (HyperOS, One UI, ColorOS, Nothing OS, Realme UI, etc.).
+5. SELinux stays enforcing — patch only the specific `avtab` `self:process execmem` bits (`0x02000000`) in `precompiled_sepolicy` so SwiftShader's LLVM JIT runs cleanly.
 
 See [docs/BREAKTHROUGHS.md](docs/BREAKTHROUGHS.md) for the pivot-point timeline, [docs/BLUEPRINT.md](docs/BLUEPRINT.md) for the step-by-step vendor-agnostic porting checklist, and [docs/PROGRESSION.md](docs/PROGRESSION.md) for every wall hit and solved.
 
@@ -177,7 +177,7 @@ BASE=/path/to/your/qemu_boot ./scripts/run_oxygenos17_gui.sh
 
 ## Current Status & Known Quirks
 
-- **Live upright apps:** `com.android.settings/.Settings` and `com.oneplus.deskclock/com.oplus.alarmclock.AlarmClock` run cleanly upright inside the QEMU GTK window (`wm density 160` on `640x783` portrait, `0` `UDMABUF` warnings, `0` crashes).
-- **Direct Boot (`User 0` `RUNNING_LOCKED`):** Credential-encrypted (`CE`) storage isn't unlocked yet, so only Direct-Boot-aware apps (`Settings`, `Clock`, `HeyTap Cloud`) resolve right now. Non-Direct-Boot apps (e.g., YouTube) report `Activity class ... does not exist` until `User 0` reaches `RUNNING_UNLOCKED`.
-- **Why `screencap` returns `2,052` bytes while GTK is live:** `hwc3-drm` + `virtio-gpu` scans out `DEVICE` layer buffers straight to the GTK window, whereas `screencap` reads a separate/blank `CLIENT` composition path.
-- **Transient diagonal black scanlines during transitions:** Explained above — SwiftShader fills a 2-triangle fullscreen quad row by row into zero-copy `udmabuf` pages without a blocking sync fence; slow CPU TCG makes it briefly visible before each frame settles cleanly.
+- Live upright apps: `com.android.settings/.Settings` and `com.oneplus.deskclock/com.oplus.alarmclock.AlarmClock` run cleanly upright inside the QEMU GTK window (`wm density 160` on `640x783` portrait, `0` `UDMABUF` warnings, `0` crashes).
+- Direct Boot (`User 0` `RUNNING_LOCKED`): credential-encrypted (`CE`) storage isn't unlocked yet, so only Direct-Boot-aware apps (`Settings`, `Clock`, `HeyTap Cloud`) resolve right now. Non-Direct-Boot apps (e.g., YouTube) report `Activity class ... does not exist` until `User 0` reaches `RUNNING_UNLOCKED`.
+- `screencap` returns `2,052` bytes while GTK is live: `hwc3-drm` + `virtio-gpu` scans out `DEVICE` layer buffers straight to the GTK window, whereas `screencap` reads a separate/blank `CLIENT` composition path.
+- Transient diagonal black scanlines during transitions: SwiftShader fills a 2-triangle fullscreen quad row by row into zero-copy `udmabuf` pages without a blocking sync fence; slow CPU TCG makes it briefly visible before each frame settles cleanly.
