@@ -4,15 +4,15 @@ Target: **REDMI Note 15 Pro 5G (`lapis`) Global Fastboot ROM** — `OS4.0.12.0.X
 
 **Status:** **Complete — booted live to Home Launcher & upright Settings!** Reached `sys.boot_completed=1`, `dev.bootcomplete=1`, upright **`Xiaomi HyperOS` welcome screen**, stock **HyperOS 4.0 wallpaper**, live **`com.miui.home` Launcher** (`10:32`, `42%`, gesture bar, page dots), and upright **`Settings`** in the native QEMU GTK window with **SELinux enforcing (`1`)**.
 
-| Upright Settings | Home Clock & Status Bar | Stock Wallpaper |
+| Upright Home (Dock) | Upright Lock Screen | Upright Settings |
 | :---: | :---: | :---: |
-| ![HyperOS 4.0 Settings](hyperos4_settings_gtk.png) | ![HyperOS 4.0 Home Clock](hyperos4_home_clock_gtk.png) | ![HyperOS 4.0 Wallpaper](hyperos4_wallpaper_gtk.png) |
+| ![HyperOS 4.0 Home Dock](hyperos4_home_dock_gtk.png) | ![HyperOS 4.0 Lock Screen](hyperos4_lockscreen_gtk.png) | ![HyperOS 4.0 Settings](hyperos4_settings_gtk.png) |
 
-| Upright Welcome | Home Loading |
-| :---: | :---: |
-| ![HyperOS 4.0 Upright Welcome](hyperos4_upright_gtk.png) | ![HyperOS 4.0 Home Loading](hyperos4_home_loading_gtk.png) |
+| Home Clock & Status Bar | Stock Wallpaper | Upright Welcome |
+| :---: | :---: | :---: |
+| ![HyperOS 4.0 Home Clock](hyperos4_home_clock_gtk.png) | ![HyperOS 4.0 Wallpaper](hyperos4_wallpaper_gtk.png) | ![HyperOS 4.0 Upright Welcome](hyperos4_upright_gtk.png) |
 
-*Live native QEMU GTK window — `6.18.32` + `virtio-gpu` (`blob=on`, `udmabuf`) + `minigbm` + `hwc3-drm` + SwiftShader (`SkiaGL`/ANGLE), `qemu.sf.lcd_density=160`.*
+*Live native QEMU GTK window — `6.18.32` + `virtio-gpu` (`blob=on`, `udmabuf`) + `minigbm` + `hwc3-drm` + SwiftShader (`SkiaGL`/ANGLE), `qemu.sf.lcd_density=160`, `qemu_keepalive` wakelock (`0` PM suspends over `>20 min` uptime).*
 
 ## Key Details
 
@@ -41,6 +41,7 @@ Target: **REDMI Note 15 Pro 5G (`lapis`) Global Fastboot ROM** — `OS4.0.12.0.X
 | 8 | `system_server` ↔ `gatekeeperd` deadlock (`IGateKeeperService` / `IGatekeeper/default`) | Installed Cuttlefish `android.hardware.gatekeeper-service.nonsecure` + 14 `gk_libs/` into `vnd_lib64_hw.img`, re-enabled `android.hardware.gatekeeper-service.mitee.rc`, and added `ISharedSecret/gatekeeper` to both `vendor_service_contexts` (`hal_gatekeeper_service`) and `vnd_vintf.img` (`android.hardware.security.sharedsecret-gatekeeper.xml`). |
 | 9 | MediaTek `SFWatchDog` (`[SW-WD]`) deadlocking `SurfaceFlinger` via `libunwindstack` RTT dump on `>800ms` TCG frames | Set `vendor.debug.sf.wdthreshold=999999`, `vendor.debug.sf.wdtimer=999999`, `persist.sys.sf.hwblur.enable=0`, `vendor.debug.sf.cpupolicy.sfboost.blur=0`, `persist.sys.sf.disable_blurs=1`, `ro.surface_flinger.supports_background_blur=0`, and `debug.sf.latch_unsignaled=1` in `hw/init.rc`. Confirmed `0` `[SW-WD]` and `0` `libunwindstack` hits. |
 | 10 | `SurfaceFlinger::bootFinished()` stalled inside `Cache::primeShaderCache()` → SwiftShader LLVM JIT (`irCompileLayer::emit`) | Added `service.sf.prime_shader_cache=0` and `ro.surface_flinger.prime_shader_cache.ultrahdr=0` to `hw/init.rc`. Unblocked `bootFinished()`, `sys.boot_completed=1`, `dev.bootcomplete=1`, and live **`Xiaomi HyperOS` welcome screen** in GTK. |
+| 11 | `Display output is not active.` after ~3 min (`PM: pm_system_irq_wakeup: 17 triggered rtc-pl031`) | Added `write /sys/power/wake_lock qemu_keepalive` and `write /sys/power/autosleep off` in `on early-init` (`hw/init.rc`), plus `qemu.sf.lcd_density=160`. Eliminated PM suspends (`0` hits over `>20 min` live uptime). |
 
 ## Remaining Polish (Optional)
 
