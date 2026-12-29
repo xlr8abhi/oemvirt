@@ -1,0 +1,8 @@
+service vendor.gralloc-v2 /vendor/lib64/hw/minigbm-alloc
+    class hal animation
+    user system
+    group graphics drmrpc
+    capabilities SYS_NICE
+    setenv LD_LIBRARY_PATH /vendor/lib64/hw/minigbm_libs:/vendor/lib64
+    seclabel u:r:hal_graphics_allocator_default:s0
+    task_profiles ServiceCapacityLow
