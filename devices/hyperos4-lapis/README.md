@@ -38,6 +38,7 @@ Target: **REDMI Note 15 Pro 5G (`lapis`) Global Fastboot ROM** — `OS4.0.12.0.X
 
 ## Remaining Polish (Optional)
 
-- Portrait orientation / density tuning (`wm density 160` + `wm size`) so the welcome screen displays upright (currently rotated sideways inside the `640x480` QEMU Monitor mode).
+- Portrait orientation / density tuning (`ro.sf.lcd_density=160` / `qemu.sf.lcd_density=160` + `user_rotation`) so the welcome screen displays upright. Note: `virtio-gpu-pci,xres=1080,yres=2400` currently exposes `640x480`, `5120x2160`, and `4096x2160` modes on `QEMU Monitor`, defaulting to `640x480` (`activeModeId=0`).
+- `CLIENT` vs `DEVICE` composition: the splash (`hyperos4_splash_gtk.png`) and welcome screen (`hyperos4_welcome_gtk.png`) display reliably during `CLIENT` composition, while switching `StartupLanguageActivity` to `DEVICE` direct scanout at `640x480` can intermittently show a black GTK window.
 - Watch `SystemUI` split-screen transition NPE (`SoScStageCoordinator.startAnimation` → `SplitLayout.mIsFling` null) if triggered again during `SetupWizard` → `Provision` handoff.
 - Disable `mnld` and `iorapd` later to reduce residual log/CPU noise (`CBS_init` in `vndk.v34/libssl.so`).
