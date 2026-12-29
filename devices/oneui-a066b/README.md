@@ -4,9 +4,9 @@ Target: **Samsung Galaxy A06 5G (`SM-A066B`, CSC `INS`)** — `A066BXXS9DZK2` (`
 
 **Status:** **Booted (`sys.boot_completed=1`, SELinux `Enforcing`)!** Reached `sys.boot_completed=1` at `297.95s` with **SELinux enforcing (`1`)**, live **Samsung One UI 17** stock wallpaper, rounded system dialog (`Not charging.` / `OK`), and One UI navigation chevron rendered live in native QEMU GTK (`SkiaGL Backend (Ganesh)` over `ANGLE` + SwiftShader + `minigbm` + `hwc3-drm` + `virtio-gpu-pci,blob=on`). `com.android.systemui`, `com.sec.android.app.launcher`, `com.android.settings`, `com.sec.android.app.SecSetupWizard`, and `com.google.android.setupwizard` all launched cleanly.
 
-| Stock Wallpaper & System Dialog | Animated One UI Spinner (`SecSetupWizard`) |
-| :---: | :---: |
-| ![Samsung One UI 17 Wallpaper & Dialog](oneui_wallpaper_dialog_gtk.png) | ![Samsung One UI 17 Loading Spinner](oneui_spinner_gtk.png) |
+| Stock Wallpaper & System Dialog | System Dialog (Black Background) | Animated One UI Spinner (`SecSetupWizard`) |
+| :---: | :---: | :---: |
+| ![Samsung One UI 17 Wallpaper & Dialog](oneui_wallpaper_dialog_gtk.png) | ![Samsung One UI 17 Not Charging Dialog](oneui_not_charging_dialog_gtk.png) | ![Samsung One UI 17 Loading Spinner](oneui_spinner_gtk.png) |
 
 *Live native QEMU GTK window — Cuttlefish `6.18.32` + `virtio-gpu` (`blob=on`, `udmabuf`) + `minigbm` + `hwc3-drm` + SwiftShader (`SkiaGL`/ANGLE), `1280x1920` override (`480` dpi) on `640x480` physical display.*
 
