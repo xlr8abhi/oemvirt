@@ -40,6 +40,14 @@ Booting a closed-source, `user/release-keys` OxygenOS 17.0.1 / Android 17 (`CPH2
 
 *Diagonal scanlines on `top-right → bottom-left` seam during app switches: SwiftShader rasterizes a fullscreen quad as two triangles into zero-copy `udmabuf` pages without a blocking sync fence, so slow CPU TCG catches the pass mid-fill before it settles cleanly.*
 
+### Post-unlock apps (`User 0` `RUNNING_UNLOCKED`)
+
+| Mid-fill | Settled prompt |
+| :---: | :---: |
+| ![YouTube notification mid-fill](docs/images/youtube_notification_glitch.png) | ![YouTube notification settled](docs/images/youtube_notification_dialog.png) |
+
+*`com.google.android.youtube` reaching `MainActivity` and its runtime notification prompt after `User 0` CE storage unlocked (`emulated;0` `MOUNTED`).*
+
 ---
 
 ## Timeline of Major Breakthroughs
@@ -55,6 +63,8 @@ Getting from a `0.84s` kernel panic to live upright apps broke down into 7 concr
 | 5 | Stock `6.1.172` kernel lacks `virtio_gpu` | Swap kernel to Cuttlefish `6.18.32` + 12 matched `.ko` modules | `virtio-gpu-pci`, `tablet`, `keyboard`, `net` live |
 | 6 | Silent `Gralloc5` + `SurfaceFlinger` crashes | Absolute `DT_NEEDED`, `mapper.minigbm.xml`, `.dynstr` reloc, 1-insn `lock()` NOP, `udmabuf` `list_limit=16384`, `4 GiB` `/data` | Live upright `Settings` & `Clock` in QEMU GTK |
 | 7 | Diagonal black-stripe glitch on transitions | Sequential screenshot comparison (`mid-fill → 4 lines → clean`) | SwiftShader 2-triangle mid-rasterization race |
+| 8 | `User 0` stuck in Direct Boot (`RUNNING_LOCKED`) & `getAppDataDirName` `EACCES` | Cleared stale Keystore2 super keys + `spblob`; replaced `/data/user/0` symlink with dir + `mount none /data/data /data/user/0 bind` | `RUNNING_UNLOCKED`, `emulated;0` `MOUNTED`, YouTube live prompt |
+| 9 | QEMU `savevm` blocked on `nvme` and writable `raw` disks | Switched `full_disk.img` to read-only `virtio-blk-pci` + thin `qcow2` overlays (`blob=on` and `memfd` did not block) | `savevm`/`loadvm` clean in device-model matrix (`0.12s`/`0.03s` paused) |
 
 ---
 
@@ -125,6 +135,7 @@ oxygenos17-qemu/
 │       └── gtk_glitch_settings_transition.png
 └── scripts/
     ├── run_oxygenos17_gui.sh         # Launches QEMU with 6.18.32 + virtio-gpu blob=on + GTK
+    ├── run_oxygenos17_snap.sh        # Snapshot variant: virtio-blk super + qcow2 overlays + monitor
     ├── patch_minigbm_dt_needed.py    # Absolute DT_NEEDED paths & libdmabufheap .dynstr reloc
     ├── patch_minigbm_lock.py         # 1-instruction NOP in mg.so for SwiftShader CPU lock()
     └── patch_sepolicy_execmem.py     # Binary precompiled_sepolicy execmem bit flipper
@@ -193,6 +204,32 @@ Rendering remains software-based (`vulkan.pastel.so` / SwiftShader) unless paire
 ## Current Status & Known Quirks
 
 - Live upright apps: `com.android.settings/.Settings` and `com.oneplus.deskclock/com.oplus.alarmclock.AlarmClock` run cleanly upright inside the QEMU GTK window (`wm density 160` on `640x783` portrait, `0` `UDMABUF` warnings, `0` crashes).
-- Direct Boot (`User 0` `RUNNING_LOCKED`): credential-encrypted (`CE`) storage isn't unlocked yet, so only Direct-Boot-aware apps (`Settings`, `Clock`, `HeyTap Cloud`) resolve right now. Non-Direct-Boot apps (e.g., YouTube) report `Activity class ... does not exist` until `User 0` reaches `RUNNING_UNLOCKED`.
+- `User 0` unlocked (`RUNNING_UNLOCKED`): cleared stale Keystore2 User 0 super keys and broken `spblob`, replaced the `/data/user/0` symlink with a real directory (`0771`), and added `mount none /data/data /data/user/0 bind` in `/system/etc/init/hw/init.rc` (since `plat_sepolicy.cil` denies `zygote` `lnk_file { read }` on `system_data_file`). Result: `CE unlocked users: [0]`, `System unlocked users: [0]`, `VolumeInfo{emulated;0}` = `MOUNTED`, and non-Direct-Boot apps (Play Store, GMS, YouTube) run with zero `getAppDataDirName` or `SQLITE_CANTOPEN` crashes.
+- Post-unlock TCG contention: once `User 0` unlocks, Play Store, GMS, Google App, Sidebar, Launcher, and YouTube compete for CPU (`~690% / 800%` vCPU), which can trigger ANR restarts in `systemui` and `youtube` (briefly resetting the window to black while they restart).
 - `screencap` returns `2,052` bytes while GTK is live: `hwc3-drm` + `virtio-gpu` scans out `DEVICE` layer buffers straight to the GTK window, whereas `screencap` reads a separate/blank `CLIENT` composition path.
 - Transient diagonal black scanlines during transitions: SwiftShader fills a 2-triangle fullscreen quad row by row into zero-copy `udmabuf` pages without a blocking sync fence; slow CPU TCG makes it briefly visible before each frame settles cleanly.
+
+---
+
+## QEMU Snapshots (`savevm` / `loadvm`)
+
+Tested on QEMU `11.0.3` to skip the multi-minute TCG cold boot. Contrary to expectation, `virtio-gpu-pci,blob=on` and `memory-backend-memfd,share=on` did not block `savevm`; `-device nvme` and writable `raw` disks were the real blockers:
+
+| Setup | Result |
+| --- | --- |
+| `blob=on` + `memfd` + writable `raw` + `qcow2` | Blocked: `Device 'r0' is writable but does not support snapshots` |
+| `blob=on` or `blob=off` + `nvme` (`qcow2`) | Blocked: `non-migratable device '0000:00:01.0/nvme'` |
+| `virtio-blk-pci` (no `nvme`) + `blob=on` + `memfd` + `raw(ro)` + `qcow2` | `savevm` (`0.12s`), `info snapshots`, `loadvm` (`0.03s`) succeeded paused (`-S`, `-display none`) |
+
+`scripts/run_oxygenos17_snap.sh` wraps `metadata_vintf.img` and `userdata_plain.img` in thin `qcow2` overlays (`193 KiB` initially, base raw images untouched), moves `full_disk.img` onto read-only `virtio-blk-pci` (`vdl`), and exposes a Unix monitor socket (`snap_mon.sock`). Live `savevm` / `loadvm` testing after Android allocates active `udmabuf` blobs is in progress.
+
+---
+
+## Other Vendor Targets (Cross-Family Testing)
+
+Testing the blueprint outside OnePlus/Oppo/Realme (which share the Oplus codebase) to measure what carries over verbatim vs what is vendor-specific:
+
+| Target | Build / Details | Status |
+| --- | --- | --- |
+| Xiaomi HyperOS 4.0 (`lapis`, REDMI Note 15 Pro 5G, `mt6878`) | `OS4.0.12.0.XPPMIXM`, Android 17 (`CP2A.260605.016`), Global Fastboot `.tgz` (`9.8 GB`, stock `6.1.157-android14-11`) | Extracted, mapped, patched, and fully staged (not booted yet). `patch_sepolicy_execmem.py` worked 3-for-3 unmodified on `/vendor/etc/selinux/precompiled_sepolicy`; `vold` is unstripped (`0xb281c`, `0xb29cc`, `0xb2c14`); AIDL versions match Cuttlefish (`allocator` v2, `composer3` v2, `keymint` v3, `mapper` v5.0). Diffs: no `odm_a` (`/odm` inside `vendor_a`), `mi_ext_a` + `mi_product_a` replace `my_*`, Xiaomi `mitee` TEE, SELinux/mapper under `/vendor/etc/`. |
+| Samsung One UI (`SM-A066B`, Galaxy A06 5G, `INS`) | `A066BXXS9DZK2`, Android 17 (`meta_OS17`), SamFW factory zip (`7.0 GB`: `BL`, `AP` `8.78 GB`, `CP`, `CSC_ODM` `269 MB`, `HOME_CSC_ODM`) | Downloaded and archive listing verified; not extracted or staged yet. |

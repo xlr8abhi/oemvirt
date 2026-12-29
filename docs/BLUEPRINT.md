@@ -14,6 +14,7 @@ Most modern Android OTAs (OxygenOS, ColorOS, HyperOS, One UI, Nothing OS, Realme
 ## 3. Use Read-Only `ext4` Overlay Mounts (Never Repack EROFS)
 - Mount tiny `ext4` images in `first_stage_ramdisk/fstab.<hw>` over `/metadata`, `/odm/etc/vintf/manifest`, `/system/etc/init`, `/system/bin`, `/system_ext/etc/init`, `/vendor/etc/init`, `/odm/etc/init`, `/product/etc/init`, `/vendor/lib64/hw`, and `/odm/etc/selinux`.
 - Always stamp exact `mode`, `uid`, `gid`, and **NUL-terminated** `security.selinux` xattrs (`debugfs -w`), including symlinks, and validate every image with `e2fsck -fn`.
+- Keep `/data/user/0` as a **real directory** (`0771`, `1000:1000`, `u:object_r:system_data_file:s0\0`) — never a symlink — and add `mount none /data/data /data/user/0 bind` before `mount none /data/user /data_mirror/data_ce/null bind rec` in `/system/etc/init/hw/init.rc` (since bypassing `vold`'s `fscrypt_prepare_user_storage` skips that bind mount, and `plat_sepolicy.cil` denies `zygote` `lnk_file { read }` on `system_data_file`).
 
 ## 4. Bypass Hardware TEE / FBE Cleanly
 - Mount an unencrypted `ext4` `userdata_plain.img` (**at least `4 GiB`** sparse so tombstones/caches don't cause `SQLiteFullException`).
@@ -33,6 +34,7 @@ Most modern Android OTAs (OxygenOS, ColorOS, HyperOS, One UI, Nothing OS, Realme
 
 ## 6. TCG Stability & Speed
 - Use `-accel tcg,thread=multi,tb-size=1024 -smp 8 -m 8192`.
+- To enable QEMU `savevm`/`loadvm` snapshots, put `full_disk.img` on read-only `virtio-blk-pci` instead of `nvme` (QEMU `11.0.3` marks `nvme` non-migratable) and wrap writable `metadata`/`userdata` raw images in thin `qcow2` overlays.
 - Add `setprop ro.hw_timeout_multiplier 10` in `on early-init` to prevent false Watchdog kills.
 - Disable crashing unused hardware HALs (`agpsd`, `mnld`, `camerahalserver`, `mobicore`, `fuelgauged`, `ir-default`) via `disabled` + `oneshot`.
 - Set `pm.dexopt.{first-boot,boot-after-ota,boot-after-mainline-update}=skip` to avoid slow `dex2oat64` during bring-up.
