@@ -53,3 +53,10 @@ Every real Android/MediaTek/Oplus wall we hit and how it was solved on `x86_64` 
 - Expanded `userdata_plain.img` `1 GiB` → `4 GiB` (fixed `SQLiteFullException` in `config_feature.db` and `NetworkStatsService`).
 - **Confirmed live pixels rendered directly inside the native QEMU GTK window** (`NavigationBar` + full-color `Settings` app).
 - Patched `system_server` `execmem` (`0x00257f7d` → `0x02257f7d`) in `precompiled_sepolicy` to stop `[anon:swiftshader_jit]` `SIGSEGV` crashes, and raised host `/sys/module/udmabuf/parameters/list_limit` from `1024` → `16384` for full `1080x2400` portrait blobs.
+
+## Stage 10 — Upright Live Apps, Direct Boot Findings, & Glitch Forensics (`6.18.32`)
+- Applied `wm density 160` on `640x783` portrait → **crisp, upright, full-color `Settings`** (`docs/images/gtk_settings_live.png`) with `0` `UDMABUF` warnings and `0` crashes (`system_server` ~1 GiB RSS, `surfaceflinger` ~148 MB RSS).
+- Launched **OxygenOS 17.0.1 Clock** (`com.oneplus.deskclock/com.oplus.alarmclock.AlarmClock`) via `am start -n` → settled cleanly (`docs/images/gtk_clock_live.png`, `Alarm`, `No alarms`, blue `+`, floating pill bar).
+- Identified why YouTube (`com.google.android.youtube`) didn't resolve yet: `User 0` is in Direct Boot (`State: RUNNING_LOCKED`, `ceDataInode=0`), so only Direct-Boot-aware activities (`Settings`, `Clock`, `HeyTap Cloud`) resolve until CE storage unlocks.
+- Captured 3 sequential frames during Clock launch (`gtk_glitch_mid_frame.png` → `gtk_glitch_clock_splash.png` → `gtk_clock_live.png`) plus `gtk_glitch_settings_transition.png`: every glitch frame showed unwritten black horizontal scanlines along the exact **top-right → bottom-left diagonal** of a fullscreen quad — confirming a **SwiftShader 2-triangle mid-rasterization / unsynchronized zero-copy `udmabuf` scanout race** widened by slow `x86_64` TCG frame times.
+- Confirmed why `screencap` returns only `2,052` bytes while GTK shows live pixels: `hwc3-drm` + `virtio-gpu` scans out `DEVICE` layer buffers straight to the GTK window, whereas `screencap` reads a separate/blank `CLIENT` path.
