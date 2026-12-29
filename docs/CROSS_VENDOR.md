@@ -12,8 +12,8 @@ Detailed per-device walls, logs, and fixes now live under [`devices/`](../device
 | `vold` | Unstripped | Unstripped | Stripped (`.eh_frame` FDEs) |
 | `precompiled_sepolicy` | `/odm/etc/selinux/` (`execmem` 3-for-3) | `/vendor/etc/selinux/` (`execmem` 3-for-3) | `/odm/etc/selinux/` (`execmem` 3-for-3) |
 | `mapper/minigbm` context | `servicemanager` NOP | `vendor_service_contexts` (`hal_graphics_mapper_service`) | `vendor_service_contexts` (`hal_graphics_mapper_service`) |
-| `gatekeeper` HAL | Trustonic (unused during boot) | Cuttlefish `gatekeeper-nonsecure` + `ISharedSecret/gatekeeper` | Pending first boot |
-| Status | Done (`User 0` `RUNNING_UNLOCKED`, live GTK) | **Done** (`sys.boot_completed=1`, Home & upright Settings in GTK) | Pre-flight clean; not booted yet |
+| `gatekeeper` HAL | Trustonic (unused during boot) | Cuttlefish `gatekeeper-nonsecure` + `ISharedSecret/gatekeeper` | Cuttlefish `gatekeeper-nonsecure` + `ISharedSecret/gatekeeper` |
+| Status | Done (`User 0` `RUNNING_UNLOCKED`, live GTK) | **Done** (`sys.boot_completed=1`, Home & upright Settings in GTK) | **Booted** (`sys.boot_completed=1`, live One UI wallpaper/dialog in GTK; Home/Settings screenshots next) |
 
 ## Reusable Cross-Vendor Patterns
 
