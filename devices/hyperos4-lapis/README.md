@@ -4,9 +4,9 @@ Target: **REDMI Note 15 Pro 5G (`lapis`) Global Fastboot ROM** — `OS4.0.12.0.X
 
 **Status:** **Complete — booted live to Home Launcher & upright Settings!** Reached `sys.boot_completed=1`, `dev.bootcomplete=1`, upright **`Xiaomi HyperOS` welcome screen**, stock **HyperOS 4.0 wallpaper**, live **`com.miui.home` Launcher** (`10:32`, `42%`, gesture bar, page dots), and upright **`Settings`** in the native QEMU GTK window with **SELinux enforcing (`1`)**.
 
-| Upright Home (Dock) | Upright Lock Screen | Upright Settings |
+| Upright Home (`520` dpi) | Upright Lock Screen | Upright Settings |
 | :---: | :---: | :---: |
-| ![HyperOS 4.0 Home Dock](hyperos4_home_dock_gtk.png) | ![HyperOS 4.0 Lock Screen](hyperos4_lockscreen_gtk.png) | ![HyperOS 4.0 Settings](hyperos4_settings_gtk.png) |
+| ![HyperOS 4.0 Portrait Home](hyperos4_home_portrait_gtk.png) | ![HyperOS 4.0 Lock Screen](hyperos4_lockscreen_gtk.png) | ![HyperOS 4.0 Settings](hyperos4_settings_gtk.png) |
 
 | Home Clock & Status Bar | Stock Wallpaper | Upright Welcome |
 | :---: | :---: | :---: |
