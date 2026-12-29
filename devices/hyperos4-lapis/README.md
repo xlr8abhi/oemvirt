@@ -4,15 +4,15 @@ Target: **REDMI Note 15 Pro 5G (`lapis`) Global Fastboot ROM** — `OS4.0.12.0.X
 
 **Status:** **Complete — booted live to Home Launcher & upright Settings!** Reached `sys.boot_completed=1`, `dev.bootcomplete=1`, upright **`Xiaomi HyperOS` welcome screen**, stock **HyperOS 4.0 wallpaper**, live **`com.miui.home` Launcher** (`10:32`, `42%`, gesture bar, page dots), and upright **`Settings`** in the native QEMU GTK window with **SELinux enforcing (`1`)**.
 
-| Upright Home (`520` dpi) | Upright Lock Screen | Upright Settings |
+| Upright Home (`520` dpi) | Upright Lock Screen | Portrait Settings (`520` dpi) |
 | :---: | :---: | :---: |
-| ![HyperOS 4.0 Portrait Home](hyperos4_home_portrait_gtk.png) | ![HyperOS 4.0 Lock Screen](hyperos4_lockscreen_gtk.png) | ![HyperOS 4.0 Settings](hyperos4_settings_gtk.png) |
+| ![HyperOS 4.0 Portrait Home](hyperos4_home_portrait_gtk.png) | ![HyperOS 4.0 Lock Screen](hyperos4_lockscreen_gtk.png) | ![HyperOS 4.0 Portrait Settings](hyperos4_settings_portrait_gtk.png) |
 
-| Home Clock & Status Bar | Stock Wallpaper | Upright Welcome |
+| Settings (Close-Up) | Home Clock & Status Bar | Stock Wallpaper |
 | :---: | :---: | :---: |
-| ![HyperOS 4.0 Home Clock](hyperos4_home_clock_gtk.png) | ![HyperOS 4.0 Wallpaper](hyperos4_wallpaper_gtk.png) | ![HyperOS 4.0 Upright Welcome](hyperos4_upright_gtk.png) |
+| ![HyperOS 4.0 Settings](hyperos4_settings_gtk.png) | ![HyperOS 4.0 Home Clock](hyperos4_home_clock_gtk.png) | ![HyperOS 4.0 Wallpaper](hyperos4_wallpaper_gtk.png) |
 
-*Live native QEMU GTK window — `6.18.32` + `virtio-gpu` (`blob=on`, `udmabuf`) + `minigbm` + `hwc3-drm` + SwiftShader (`SkiaGL`/ANGLE), `qemu.sf.lcd_density=160`, `qemu_keepalive` wakelock (`0` PM suspends over `>20 min` uptime).*
+*Live native QEMU GTK window — `6.18.32` + `virtio-gpu` (`blob=on`, `udmabuf`) + `minigbm` + `hwc3-drm` + SwiftShader (`SkiaGL`/ANGLE), `qemu_keepalive` wakelock (`0` PM suspends over `>20 min` uptime), `1280x1920` (clamped `4×` on `640x480` physical) at stock `520` dpi.*
 
 ## Key Details
 
