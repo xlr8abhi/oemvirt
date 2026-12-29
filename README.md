@@ -233,5 +233,5 @@ Per-ROM walls, fixes, and bring-up notes live in standalone directories under `d
 | Device / ROM | Status |
 | --- | --- |
 | [OxygenOS 17 (`CPH2717` / `mt6897`)](devices/oxygenos17-cph2717/README.md) | Done (`User 0` `RUNNING_UNLOCKED`, live GTK) |
-| [Xiaomi HyperOS 4.0 (`lapis` / `mt6878`)](devices/hyperos4-lapis/README.md) | **Booted live** (`sys.boot_completed=1`, live welcome screen in GTK) |
+| [Xiaomi HyperOS 4.0 (`lapis` / `mt6878`)](devices/hyperos4-lapis/README.md) | **Done** (`sys.boot_completed=1`, Home & upright Settings in GTK) |
 | [Samsung One UI (`SM-A066B` / `mt6835`)](devices/oneui-a066b/README.md) | Pre-flight fixed & `e2fsck -fn` clean; waiting for HyperOS completion |

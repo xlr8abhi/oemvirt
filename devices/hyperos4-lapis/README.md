@@ -2,13 +2,17 @@
 
 Target: **REDMI Note 15 Pro 5G (`lapis`) Global Fastboot ROM** — `OS4.0.12.0.XPPMIXM`, Android 17 (`SDK 37`, `CP2A.260605.016`), MediaTek `mt6878`, `user/release-keys`.
 
-**Status:** **Booted live to Home Launcher!** Reached `sys.boot_completed=1`, `dev.bootcomplete=1`, upright **`Xiaomi HyperOS` welcome screen**, stock **HyperOS 4.0 wallpaper**, and live **`com.miui.home` Launcher** loading icons in the native QEMU GTK window with **SELinux enforcing (`1`)**.
+**Status:** **Complete — booted live to Home Launcher & upright Settings!** Reached `sys.boot_completed=1`, `dev.bootcomplete=1`, upright **`Xiaomi HyperOS` welcome screen**, stock **HyperOS 4.0 wallpaper**, live **`com.miui.home` Launcher** (`10:32`, `42%`, gesture bar, page dots), and upright **`Settings`** in the native QEMU GTK window with **SELinux enforcing (`1`)**.
 
-| Upright Welcome | Stock Wallpaper | Home Launcher Loading |
+| Upright Settings | Home Clock & Status Bar | Stock Wallpaper |
 | :---: | :---: | :---: |
-| ![HyperOS 4.0 Upright Welcome](hyperos4_upright_gtk.png) | ![HyperOS 4.0 Wallpaper](hyperos4_wallpaper_gtk.png) | ![HyperOS 4.0 Home Loading](hyperos4_home_loading_gtk.png) |
+| ![HyperOS 4.0 Settings](hyperos4_settings_gtk.png) | ![HyperOS 4.0 Home Clock](hyperos4_home_clock_gtk.png) | ![HyperOS 4.0 Wallpaper](hyperos4_wallpaper_gtk.png) |
 
-*Live native QEMU GTK window — `6.18.32` + `virtio-gpu` (`blob=on`, `udmabuf`) + `minigbm` + `hwc3-drm` + SwiftShader (`SkiaGL`/ANGLE), `qemu.sf.lcd_density=160`, `ROT_90` upright.*
+| Upright Welcome | Home Loading |
+| :---: | :---: |
+| ![HyperOS 4.0 Upright Welcome](hyperos4_upright_gtk.png) | ![HyperOS 4.0 Home Loading](hyperos4_home_loading_gtk.png) |
+
+*Live native QEMU GTK window — `6.18.32` + `virtio-gpu` (`blob=on`, `udmabuf`) + `minigbm` + `hwc3-drm` + SwiftShader (`SkiaGL`/ANGLE), `qemu.sf.lcd_density=160`.*
 
 ## Key Details
 
