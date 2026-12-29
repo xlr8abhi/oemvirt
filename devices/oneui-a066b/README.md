@@ -4,15 +4,15 @@ Target: **Samsung Galaxy A06 5G (`SM-A066B`, CSC `INS`)** — `A066BXXS9DZK2` (`
 
 **Status:** **Done — booted live to Home, Lock Screen & upright Settings!** Reached `sys.boot_completed=1` at **`267.40s`** (on `-m 6144 -smp 4`, over 30s faster than `8192 / 8`), **`User 0` `RUNNING_UNLOCKED`**, and **SELinux enforcing (`1`)**. Live upright **One UI 17 Home** (`com.sec.android.app.launcher`: `Store`, `Gallery`, `Play Store`, Google Search pill, Phone/Messages/Google folder dock, `|||  O  <`), **Lock Screen** (`Swipe to open`, clock, Phone/Camera shortcuts), and **Settings** (`com.android.settings/.Settings` + floating `Search` pill) all rendered cleanly in native QEMU GTK (`SkiaGL Backend (Ganesh)` over `ANGLE` + SwiftShader + `minigbm` + `hwc3-drm` + `virtio-gpu-pci,blob=on`).
 
-| App Drawer (`720x1600`, `300` dpi) | Settings (`720x1600`, `300` dpi) | Home (`1280x1920`, `480` dpi) |
+| Native Borderless Home (`720x1600`, `300` dpi) | App Drawer (`720x1600`, `300` dpi) | Settings (`720x1600`, `300` dpi) |
 | :---: | :---: | :---: |
-| ![Samsung One UI 17 App Drawer 720x1600](oneui_appdrawer_720x1600_gtk.png) | ![Samsung One UI 17 Settings 720x1600](oneui_settings_720x1600_gtk.png) | ![Samsung One UI 17 Home](oneui_home_gtk.png) |
+| ![Samsung One UI 17 Native Borderless Home](oneui_home_720x1600_native_gtk.png) | ![Samsung One UI 17 App Drawer 720x1600](oneui_appdrawer_720x1600_gtk.png) | ![Samsung One UI 17 Settings 720x1600](oneui_settings_720x1600_gtk.png) |
 
-| Lock Screen (`1280x1920`, `480` dpi) | Earlier Settings (`1280x1920`, `480` dpi) |
-| :---: | :---: |
-| ![Samsung One UI 17 Lock Screen](oneui_lockscreen_gtk.png) | ![Samsung One UI 17 Settings](oneui_settings_gtk.png) |
+| Home (`1280x1920`, `480` dpi) | Lock Screen (`1280x1920`, `480` dpi) | Earlier Settings (`1280x1920`, `480` dpi) |
+| :---: | :---: | :---: |
+| ![Samsung One UI 17 Home](oneui_home_gtk.png) | ![Samsung One UI 17 Lock Screen](oneui_lockscreen_gtk.png) | ![Samsung One UI 17 Settings](oneui_settings_gtk.png) |
 
-*Native SM-A066B phone layout (`wm size 720x1600; wm density reset` → stock `300` dpi, `20:9`) gives the proper 4-column One UI grid and tall Settings list, centered inside QEMU's `640x480` physical `virtio-gpu` mode.*
+*Left: true native hardware `virtio-gpu` scanout (`activeMode={id=20, hwcId=22, resolution=720x1600, vsyncRate=59.99 Hz}`, `Physical density: 300`, `20:9`, zero `wm size` override, zero black borders) — `466×870` floating phone window on Linux desktop.*
 
 ### Earlier Boot Milestones
 
