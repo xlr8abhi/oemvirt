@@ -14,7 +14,7 @@ Each target ROM has its own standalone directory under `devices/` containing its
 | --- | --- |
 | [OxygenOS 17 (`CPH2717` / `mt6897`)](devices/oxygenos17-cph2717/README.md) | **Done** (`User 0` `RUNNING_UNLOCKED`, live upright GTK apps) |
 | [Xiaomi HyperOS 4.0 (`lapis` / `mt6878`)](devices/hyperos4-lapis/README.md) | **Done** (`sys.boot_completed=1`, upright Home & Settings in GTK) |
-| [Samsung One UI (`SM-A066B` / `mt6835`)](devices/oneui-a066b/README.md) | **Booted → Lock Screen** (`sys.boot_completed=1`, live GTK UI; Home/Settings in progress) |
+| [Samsung One UI (`SM-A066B` / `mt6835`)](devices/oneui-a066b/README.md) | **Done** (`User 0` `RUNNING_UNLOCKED`, upright Home, Lock Screen & Settings in GTK) |
 
 ---
 
