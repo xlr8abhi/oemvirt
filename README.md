@@ -123,6 +123,7 @@ oxygenos17-qemu/
 ├── docs/
 │   ├── BLUEPRINT.md                  # Reusable guide for other closed-source stock OTAs
 │   ├── BREAKTHROUGHS.md              # Timeline of major breakthroughs & pivot points
+│   ├── CROSS_VENDOR.md               # HyperOS 4.0 & Samsung One UI bring-up notes
 │   ├── PROGRESSION.md                # Full chronological log from panic to live GTK window
 │   └── images/
 │       ├── oxygenos17_first_frame.png
@@ -221,15 +222,15 @@ Tested on QEMU `11.0.3` to skip the multi-minute TCG cold boot. Contrary to expe
 | `blob=on` or `blob=off` + `nvme` (`qcow2`) | Blocked: `non-migratable device '0000:00:01.0/nvme'` |
 | `virtio-blk-pci` (no `nvme`) + `blob=on` + `memfd` + `raw(ro)` + `qcow2` | `savevm` (`0.12s`), `info snapshots`, `loadvm` (`0.03s`) succeeded paused (`-S`, `-display none`) |
 
-`scripts/run_oxygenos17_snap.sh` wraps `metadata_vintf.img` and `userdata_plain.img` in thin `qcow2` overlays (`193 KiB` initially, base raw images untouched), moves `full_disk.img` onto read-only `virtio-blk-pci` (`vdl`), and exposes a Unix monitor socket (`snap_mon.sock`). Live `savevm` / `loadvm` testing after Android allocates active `udmabuf` blobs is in progress.
+`scripts/run_oxygenos17_snap.sh` wraps `metadata_vintf.img` and `userdata_plain.img` in thin `qcow2` overlays (`193 KiB` initially, base raw images untouched), moves `full_disk.img` onto read-only `virtio-blk-pci` (`vdl`), and exposes a Unix monitor socket (`snap_mon.sock`). The live snapshot test was paused and reverted (exited at `689s` with `Checkpoint commit failed` because `full_disk.img` was `readonly=on`, blocking writes to `misc`); base raw images are untouched.
 
 ---
 
 ## Other Vendor Targets (Cross-Family Testing)
 
-Testing the blueprint outside OnePlus/Oppo/Realme (which share the Oplus codebase) to measure what carries over verbatim vs what is vendor-specific:
+Testing the blueprint outside OnePlus/Oppo/Realme (which share the Oplus codebase) to measure what carries over verbatim vs what is vendor-specific — full log in [docs/CROSS_VENDOR.md](docs/CROSS_VENDOR.md):
 
 | Target | Build / Details | Status |
 | --- | --- | --- |
-| Xiaomi HyperOS 4.0 (`lapis`, REDMI Note 15 Pro 5G, `mt6878`) | `OS4.0.12.0.XPPMIXM`, Android 17 (`CP2A.260605.016`), Global Fastboot `.tgz` (`9.8 GB`, stock `6.1.157-android14-11`) | Extracted, mapped, patched, and fully staged (not booted yet). `patch_sepolicy_execmem.py` worked 3-for-3 unmodified on `/vendor/etc/selinux/precompiled_sepolicy`; `vold` is unstripped (`0xb281c`, `0xb29cc`, `0xb2c14`); AIDL versions match Cuttlefish (`allocator` v2, `composer3` v2, `keymint` v3, `mapper` v5.0). Diffs: no `odm_a` (`/odm` inside `vendor_a`), `mi_ext_a` + `mi_product_a` replace `my_*`, Xiaomi `mitee` TEE, SELinux/mapper under `/vendor/etc/`. |
-| Samsung One UI (`SM-A066B`, Galaxy A06 5G, `INS`) | `A066BXXS9DZK2`, Android 17 (`meta_OS17`), SamFW factory zip (`7.0 GB`: `BL`, `AP` `8.78 GB`, `CP`, `CSC_ODM` `269 MB`, `HOME_CSC_ODM`) | Downloaded and archive listing verified; not extracted or staged yet. |
+| Xiaomi HyperOS 4.0 (`lapis`, REDMI Note 15 Pro 5G, `mt6878`) | `OS4.0.12.0.XPPMIXM`, Android 17 (`CP2A.260605.016`), Global Fastboot `.tgz` (`9.8 GB`, stock `6.1.157-android14-11`) | Booted to `system_server`, `hwc3-drm`, `minigbm-alloc`, `SurfaceFlinger`, and live `shell` console (`patch_sepolicy_execmem.py` 3-for-3 unmodified; static ELF `vdc` stub; `sx_etc_init.img`; 4 `/data/*.so` libs). Blocked at `SurfaceFlinger` by SELinux denying `find` on `mapper/minigbm` (`default_android_service`), causing fallback to `mapper@4.0-impl-mediatek.so` and `minigbm-alloc` `-22`. |
+| Samsung One UI (`SM-A066B`, Galaxy A06 5G, `INS`) | `A066BXXS9DZK2`, Android 17 (`meta_OS17`), SamFW factory zip (`7.0 GB`, vendor SDK 37, non-A/B, stock `6.18.21`) | Fully extracted, patched, built, and `e2fsck -fn` verified (not booted yet). Stripped `vold` patched via `.eh_frame`; `patch_sepolicy_execmem.py` 3-for-3 unmodified; pre-populated with static `vdc` stub, `encryption=None`, 4 `/data/*.so` libs, `mapper.minigbm.so`, `a2.so`/`m.so`/`c`, and `run_samsung_gui.sh` (port `5557`). |
