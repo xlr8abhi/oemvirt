@@ -14,7 +14,7 @@ Each target ROM has its own standalone directory under `devices/` containing its
 | --- | --- |
 | [OxygenOS 17 (`CPH2717` / `mt6897`)](devices/oxygenos17-cph2717/README.md) | **Done** (`User 0` `RUNNING_UNLOCKED`, live upright GTK apps) |
 | [Xiaomi HyperOS 4.0 (`lapis` / `mt6878`)](devices/hyperos4-lapis/README.md) | **Done** (`sys.boot_completed=1`, upright Home & Settings in GTK) |
-| [Samsung One UI (`SM-A066B` / `mt6835`)](devices/oneui-a066b/README.md) | **Booted** (`sys.boot_completed=1`, live GTK UI; Home/Settings polish pending) |
+| [Samsung One UI (`SM-A066B` / `mt6835`)](devices/oneui-a066b/README.md) | **Booted → Lock Screen** (`sys.boot_completed=1`, live GTK UI; Home/Settings in progress) |
 
 ---
 
@@ -34,11 +34,14 @@ Every major blocker between a closed-source `user/release-keys` vendor OTA and Q
 
 ```bash
 sudo apt install qemu-system-arm e2fsprogs erofs-utils binutils python3
-# Required for high-resolution virtio-gpu blob=on buffers (default list_limit=1024 fails >4 MiB blobs):
+# Required after every host reboot for high-resolution virtio-gpu blob=on buffers (default list_limit=1024 fails >4 MiB blobs):
 echo 16384 | sudo tee /sys/module/udmabuf/parameters/list_limit
 ```
 
-> **Tip:** Do **not** press `Ctrl-C` inside a terminal attached to `-serial stdio` — it sends `SIGINT` straight to QEMU. Close the GTK window or run `reboot -p` inside Android instead.
+> **Host tips:**
+> - On `16 GiB` RAM laptops, prefer **`-m 6144 -smp 4 -tb-size=512`** (with sufficient swap) over `8192 / 8 / 1024` to avoid host memory pressure/freezes and reduce TCG thread contention.
+> - Do **not** press `Ctrl-C` inside a terminal attached to `-serial stdio` — it sends `SIGINT` straight to QEMU. Close the GTK window or run `reboot -p` inside Android instead.
+> - Avoid running full `logcat -d` dumps over serial consoles under TCG; use targeted queries instead.
 
 ### Running on ARM64 Hosts (KVM / HVF)
 
