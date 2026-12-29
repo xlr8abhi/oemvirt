@@ -226,11 +226,12 @@ Tested on QEMU `11.0.3` to skip the multi-minute TCG cold boot. Contrary to expe
 
 ---
 
-## Other Vendor Targets (Cross-Family Testing)
+## Standalone Device Targets (`devices/`)
 
-Testing the blueprint outside OnePlus/Oppo/Realme (which share the Oplus codebase) to measure what carries over verbatim vs what is vendor-specific — full log in [docs/CROSS_VENDOR.md](docs/CROSS_VENDOR.md):
+Per-ROM walls, fixes, and bring-up notes live in standalone directories under `devices/` (see [docs/CROSS_VENDOR.md](docs/CROSS_VENDOR.md) for the comparison matrix):
 
-| Target | Build / Details | Status |
-| --- | --- | --- |
-| Xiaomi HyperOS 4.0 (`lapis`, REDMI Note 15 Pro 5G, `mt6878`) | `OS4.0.12.0.XPPMIXM`, Android 17 (`CP2A.260605.016`), Global Fastboot `.tgz` (`9.8 GB`, stock `6.1.157-android14-11`) | Booted to `system_server`, `hwc3-drm`, `minigbm-alloc`, `SurfaceFlinger`, and live `shell` console (`patch_sepolicy_execmem.py` 3-for-3 unmodified; static ELF `vdc` stub; `sx_etc_init.img`; 4 `/data/*.so` libs). Blocked at `SurfaceFlinger` by SELinux denying `find` on `mapper/minigbm` (`default_android_service`), causing fallback to `mapper@4.0-impl-mediatek.so` and `minigbm-alloc` `-22`. |
-| Samsung One UI (`SM-A066B`, Galaxy A06 5G, `INS`) | `A066BXXS9DZK2`, Android 17 (`meta_OS17`), SamFW factory zip (`7.0 GB`, vendor SDK 37, non-A/B, stock `6.18.21`) | Fully extracted, patched, built, and `e2fsck -fn` verified (not booted yet). Stripped `vold` patched via `.eh_frame`; `patch_sepolicy_execmem.py` 3-for-3 unmodified; pre-populated with static `vdc` stub, `encryption=None`, 4 `/data/*.so` libs, `mapper.minigbm.so`, `a2.so`/`m.so`/`c`, and `run_samsung_gui.sh` (port `5557`). |
+| Device / ROM | Status |
+| --- | --- |
+| [OxygenOS 17 (`CPH2717` / `mt6897`)](devices/oxygenos17-cph2717/README.md) | Done (`User 0` `RUNNING_UNLOCKED`, live GTK) |
+| [Xiaomi HyperOS 4.0 (`lapis` / `mt6878`)](devices/hyperos4-lapis/README.md) | `SystemUI` + `Provision` live; testing `service.sf.prime_shader_cache=0` |
+| [Samsung One UI (`SM-A066B` / `mt6835`)](devices/oneui-a066b/README.md) | Pre-flight fixed & `e2fsck -fn` clean; waiting for HyperOS completion |
