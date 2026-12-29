@@ -3,8 +3,14 @@ set -euo pipefail
 
 BASE="${BASE:-/home/xlr8abhi/github/mtkclient/devices/CPH2717/qemu_boot}"
 
+# Prevent launching a second instance while the first VM holds the disk images
+exec 9>"$BASE/.lock"
+flock -n 9 || { echo "VM already running" >&2; exit 1; }
+
 # Recover ext4 journal cleanly if the previous run was force-closed
-/usr/sbin/e2fsck -fy "$BASE/userdata_plain.img" >/dev/null 2>&1 || true
+rc=0
+/usr/sbin/e2fsck -p "$BASE/userdata_plain.img" || rc=$?
+(( rc <= 1 )) || { echo "userdata fsck failed ($rc)" >&2; exit "$rc"; }
 
 exec qemu-system-aarch64 \
   -machine virt,memory-backend=mem -object memory-backend-memfd,id=mem,size=8192M,share=on -accel tcg,thread=multi,tb-size=1024 -cpu cortex-a76 -m 8192 -smp 8 \
